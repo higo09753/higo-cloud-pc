@@ -3,117 +3,155 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HIGO RACING 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HIGO RACING</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
-h2{margin:12px}
-canvas{width:100%;max-width:600px;height:65vh;display:block;margin:auto;background:#75b9e8}
-.controls{display:flex;justify-content:center;gap:15px;padding:15px}
-button{padding:18px 25px;border:0;border-radius:12px;background:#1685ee;color:white;font-size:19px;font-weight:bold;touch-action:none}
-#score{font-size:20px;padding:8px}
+body{margin:0;background:#101827;color:white;font-family:Arial;overflow:hidden;touch-action:none}
+canvas{width:100vw;height:100dvh;display:block}
+#score{position:absolute;top:15px;left:15px;background:#0009;padding:12px;border-radius:10px}
+#joy{position:absolute;bottom:25px;left:20px;width:125px;height:125px;border-radius:50%;background:#ffffff44;border:3px solid white;touch-action:none}
+#knob{position:absolute;left:32px;top:32px;width:55px;height:55px;border-radius:50%;background:#ddd;border:3px solid white}
+.pedal{position:absolute;right:22px;width:90px;height:90px;border-radius:50%;border:3px solid white;color:white;font-weight:bold;touch-action:none}
+#gas{bottom:25px;background:#16a34a}
+#brake{bottom:130px;background:#dc2626}
+#menu{position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;text-align:center}
+#panel{background:#172d49;padding:25px;border-radius:20px}
+button{font-size:18px;padding:15px;border:0;border-radius:12px;color:white;background:#1685ee}
 </style>
 </head>
 <body>
-<h2>🏁 HIGO RACING 3D</h2>
-<div id="score">Pontos: 0</div>
 <canvas id="game" width="600" height="750"></canvas>
-<div class="controls">
-<button id="left">⬅️</button>
-<button id="gas">ACELERAR</button>
-<button id="right">➡️</button>
+<div id="score">Pontos: 0</div>
+<div id="joy"><div id="knob"></div></div>
+<button class="pedal" id="gas">ACELERAR</button>
+<button class="pedal" id="brake">FREIO</button>
+<div id="menu">
+ <div id="panel">
+  <h1>🏎️ HIGO RACING</h1>
+  <p>Use a bolinha para virar!</p>
+  <p>Use os pedais para acelerar e frear.</p>
+  <button onclick="start()">JOGAR</button>
+ </div>
 </div>
-<button onclick="restart()">REINICIAR</button>
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-let car=300,score=0,speed=5,obstacles=[],road=0,over=false;
-let left=false,right=false,gas=false;
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+const joy=document.getElementById("joy");
+const knob=document.getElementById("knob");
+let car=300,score=0,speed=5,steer=0;
+let gas=false,brake=false,playing=false;
+let obstacles=[],road=0,frame=0;
 
-function control(id,key){
- const b=document.getElementById(id);
- b.addEventListener("pointerdown",e=>{e.preventDefault();window[key]=true});
- b.addEventListener("pointerup",()=>window[key]=false);
- b.addEventListener("pointerleave",()=>window[key]=false);
- b.addEventListener("pointercancel",()=>window[key]=false);
-}
-control("left","left");
-control("right","right");
-control("gas","gas");
-
-function restart(){
- car=300;score=0;speed=5;obstacles=[];over=false;
- loop();
+function start(){
+ car=300;score=0;speed=5;obstacles=[];
+ playing=true;
+ document.getElementById("menu").style.display="none";
 }
 
-function drawCar(x,y,color){
+let joyId=null;
+function moveJoy(e){
+ const r=joy.getBoundingClientRect();
+ let x=e.clientX-(r.left+r.width/2);
+ let y=e.clientY-(r.top+r.height/2);
+ const d=Math.hypot(x,y),m=42;
+ if(d>m){x=x/d*m;y=y/d*m}
+ knob.style.left=(32+x)+"px";
+ knob.style.top=(32+y)+"px";
+ steer=x/m;
+}
+joy.addEventListener("pointerdown",e=>{
+ e.preventDefault();joyId=e.pointerId;
+ joy.setPointerCapture(e.pointerId);moveJoy(e);
+});
+joy.addEventListener("pointermove",e=>{
+ if(e.pointerId===joyId)moveJoy(e);
+});
+function releaseJoy(e){
+ if(e.pointerId===joyId){
+ joyId=null;steer=0;
+ knob.style.left="32px";knob.style.top="32px";
+ }
+}
+joy.addEventListener("pointerup",releaseJoy);
+joy.addEventListener("pointercancel",releaseJoy);
+
+function setupPedal(id,key){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();el.setPointerCapture(e.pointerId);
+  if(key==="gas")gas=true;else brake=true;
+ });
+ function stop(){
+  if(key==="gas")gas=false;else brake=false;
+ }
+ el.addEventListener("pointerup",stop);
+ el.addEventListener("pointercancel",stop);
+ el.addEventListener("lostpointercapture",stop);
+}
+setupPedal("gas","gas");
+setupPedal("brake","brake");
+
+function drawCar(x,y){
  ctx.fillStyle="#111";
- ctx.fillRect(x-24,y+30,12,25);
- ctx.fillRect(x+12,y+30,12,25);
- ctx.fillStyle=color;
+ ctx.fillRect(x-28,y+35,13,25);
+ ctx.fillRect(x+15,y+35,13,25);
+ ctx.fillStyle="#087bff";
  ctx.fillRect(x-25,y,50,75);
  ctx.fillStyle="#b9eaff";
- ctx.fillRect(x-17,y+12,34,22);
+ ctx.fillRect(x-17,y+10,34,22);
  ctx.fillStyle="#111";
- ctx.fillRect(x-17,y+47,34,12);
+ ctx.fillRect(x-17,y+48,34,13);
 }
 
 function loop(){
- if(over)return;
  ctx.clearRect(0,0,600,750);
-
  ctx.fillStyle="#328b43";
  ctx.fillRect(0,0,600,750);
-
  ctx.fillStyle="#555";
  ctx.fillRect(100,0,400,750);
 
- ctx.fillStyle="white";
- road=(road+speed)%100;
- for(let y=-100+road;y<750;y+=100){
-   ctx.fillRect(296,y,8,50);
-   ctx.fillRect(196,y,8,50);
-   ctx.fillRect(396,y,8,50);
+ if(playing){
+  if(gas)speed=Math.min(speed+0.12,13);
+  else if(brake)speed=Math.max(speed-0.2,2);
+  else speed=Math.max(speed-0.015,5);
+
+  car+=steer*speed*1.5;
+  car=Math.max(130,Math.min(470,car));
+  road=(road+speed)%100;
+  frame++;
+
+  if(frame%55===0){
+   obstacles.push({x:145+Math.random()*310,y:-60});
+  }
  }
 
- if(gas)speed=Math.min(speed+0.08,12);
- else speed=Math.max(speed-0.02,5);
-
- if(left)car-=6;
- if(right)car+=6;
- car=Math.max(130,Math.min(470,car));
-
- if(Math.random()<0.018*speed/5)
- obstacles.push({x:150+Math.random()*300,y:-80});
+ ctx.fillStyle="white";
+ for(let y=-100+road;y<750;y+=100){
+  ctx.fillRect(296,y,8,50);
+  ctx.fillRect(196,y,8,50);
+  ctx.fillRect(396,y,8,50);
+ }
 
  obstacles.forEach(o=>{
-   o.y+=speed;
-   ctx.fillStyle="#e33";
-   ctx.fillRect(o.x-22,o.y,44,65);
-   ctx.fillStyle="#fff";
-   ctx.fillRect(o.x-14,o.y+10,28,15);
-   if(Math.abs(car-o.x)<43&&o.y>620&&o.y<720){
-     over=true;
-   }
+  if(playing)o.y+=speed;
+  ctx.fillStyle="#e33";
+  ctx.fillRect(o.x-22,o.y,44,60);
+  ctx.fillStyle="white";
+  ctx.fillRect(o.x-13,o.y+10,26,14);
+  if(playing&&Math.abs(car-o.x)<43&&o.y>625&&o.y<710){
+   playing=false;
+   document.getElementById("menu").style.display="flex";
+   document.getElementById("panel").innerHTML=
+   "<h1>FIM DE JOGO!</h1><p>Pontos: "+score+"</p><button onclick='start()'>JOGAR NOVAMENTE</button>";
+  }
  });
-
  obstacles=obstacles.filter(o=>o.y<800);
 
- drawCar(car,640,"#087bff");
- score+=1;
- document.getElementById("score").textContent="Pontos: "+score;
-
- if(over){
-   ctx.fillStyle="#000b";
-   ctx.fillRect(0,0,600,750);
-   ctx.fillStyle="white";
-   ctx.font="bold 48px Arial";
-   ctx.textAlign="center";
-   ctx.fillText("FIM DE JOGO!",300,350);
-   ctx.font="25px Arial";
-   ctx.fillText("Pontos: "+score,300,400);
-   return;
+ drawCar(car,640);
+ if(playing){
+  score++;
+  document.getElementById("score").textContent="Pontos: "+score;
  }
  requestAnimationFrame(loop);
 }
@@ -121,6 +159,3 @@ loop();
 </script>
 </body>
 </html>
-
-
-                         
