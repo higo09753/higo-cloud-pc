@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HIGO CLOUD PC</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: white;
+  height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(135deg,#123b70,#087eaa,#101b42);
+}
+.desktop {
+  height: 100vh;
+  padding: 20px;
+  background:
+  radial-gradient(circle at 70% 40%,#3d91ff55,transparent 40%);
+}
+.icon {
+  width: 90px;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.icon:hover { background: #ffffff30; }
+.icon div { font-size: 36px; }
+.window {
+  display: none;
+  position: absolute;
+  top: 15%;
+  left: 10%;
+  width: 80%;
+  max-width: 500px;
+  background: #17243beF;
+  border: 1px solid #ffffff40;
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 10px 40px #0008;
+}
+.window h2 { margin-top: 0; }
+button {
+  background: #1685ee;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 5px;
+  cursor: pointer;
+}
+.taskbar {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 60px;
+  background: #101827dd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  backdrop-filter: blur(15px);
+}
+</style>
+</head>
+<body>
+<div class="desktop">
+
+  <div class="icon" onclick="openWindow('pc')">
+    <div>🖥️</div>Meu PC
+  </div>
+
+  <div class="icon" onclick="openWindow('games')">
+    <div>🎮</div>Jogos
+  </div>
+
+  <div class="icon" onclick="openWindow('files')">
+    <div>📁</div>Arquivos
+  </div>
+
+  <div class="window" id="pc">
+    <h2>🖥️ HIGO CLOUD PC</h2>
+    <p>Processador: Ryzen 9 (simulado)</p>
+    <p>Placa gráfica: RTX 5090 (simulada)</p>
+    <p>Memória: 64 GB RAM (simulada)</p>
+    <p>Armazenamento: 4 TB (simulado)</p>
+    <button onclick="closeWindows()">Fechar</button>
+  </div>
+
+  <div class="window" id="games">
+    <h2>🎮 Biblioteca</h2>
+    <button onclick="game('Minecraft')">Minecraft</button>
+    <button onclick="game('Corrida 3D')">Corrida 3D</button>
+    <button onclick="game('GTA estilo')">Jogo de cidade</button>
+    <div id="gamearea"></div>
+    <button onclick="closeWindows()">Fechar</button>
+  </div>
+
+  <div class="window" id="files">
+    <h2>📁 Arquivos</h2>
+    <p>📂 Downloads</p>
+    <p>📂 Documentos</p>
+    <p>📂 Jogos</p>
+    <button onclick="closeWindows()">Fechar</button>
+  </div>
+
+</div>
+
+<div class="taskbar">
+  <button onclick="closeWindows()">🪟 Iniciar</button>
+  <span>HIGO CLOUD PC</span>
+</div>
+
+<script>
+function openWindow(id) {
+  closeWindows();
+  document.getElementById(id).style.display = "block";
+}
+function closeWindows() {
+  document.querySelectorAll('.window').forEach(w=>{
+    w.style.display = 'none';
+  });
+}
+function game(name) {
+  document.getElementById('gamearea').innerHTML =
+    '<h3>🎮 '+name+'</h3><p>Jogo selecionado!</p>';
+}
+</script>
+</body>
+                         </html>
+                         
