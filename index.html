@@ -3,133 +3,124 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HIGO CLOUD PC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIGO RACING 3D</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: white;
-  height: 100vh;
-  overflow: hidden;
-  background: linear-gradient(135deg,#123b70,#087eaa,#101b42);
-}
-.desktop {
-  height: 100vh;
-  padding: 20px;
-  background:
-  radial-gradient(circle at 70% 40%,#3d91ff55,transparent 40%);
-}
-.icon {
-  width: 90px;
-  padding: 12px;
-  text-align: center;
-  cursor: pointer;
-  border-radius: 10px;
-}
-.icon:hover { background: #ffffff30; }
-.icon div { font-size: 36px; }
-.window {
-  display: none;
-  position: absolute;
-  top: 15%;
-  left: 10%;
-  width: 80%;
-  max-width: 500px;
-  background: #17243beF;
-  border: 1px solid #ffffff40;
-  border-radius: 15px;
-  padding: 20px;
-  box-shadow: 0 10px 40px #0008;
-}
-.window h2 { margin-top: 0; }
-button {
-  background: #1685ee;
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 8px;
-  margin: 5px;
-  cursor: pointer;
-}
-.taskbar {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 60px;
-  background: #101827dd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  backdrop-filter: blur(15px);
-}
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
+h2{margin:12px}
+canvas{width:100%;max-width:600px;height:65vh;display:block;margin:auto;background:#75b9e8}
+.controls{display:flex;justify-content:center;gap:15px;padding:15px}
+button{padding:18px 25px;border:0;border-radius:12px;background:#1685ee;color:white;font-size:19px;font-weight:bold;touch-action:none}
+#score{font-size:20px;padding:8px}
 </style>
 </head>
 <body>
-<div class="desktop">
-
-  <div class="icon" onclick="openWindow('pc')">
-    <div>🖥️</div>Meu PC
-  </div>
-
-  <div class="icon" onclick="openWindow('games')">
-    <div>🎮</div>Jogos
-  </div>
-
-  <div class="icon" onclick="openWindow('files')">
-    <div>📁</div>Arquivos
-  </div>
-
-  <div class="window" id="pc">
-    <h2>🖥️ HIGO CLOUD PC</h2>
-    <p>Processador: Ryzen 9 (simulado)</p>
-    <p>Placa gráfica: RTX 5090 (simulada)</p>
-    <p>Memória: 64 GB RAM (simulada)</p>
-    <p>Armazenamento: 4 TB (simulado)</p>
-    <button onclick="closeWindows()">Fechar</button>
-  </div>
-
-  <div class="window" id="games">
-    <h2>🎮 Biblioteca</h2>
-    <button onclick="game('Minecraft')">Minecraft</button>
-    <button onclick="game('Corrida 3D')">Corrida 3D</button>
-    <button onclick="game('GTA estilo')">Jogo de cidade</button>
-    <div id="gamearea"></div>
-    <button onclick="closeWindows()">Fechar</button>
-  </div>
-
-  <div class="window" id="files">
-    <h2>📁 Arquivos</h2>
-    <p>📂 Downloads</p>
-    <p>📂 Documentos</p>
-    <p>📂 Jogos</p>
-    <button onclick="closeWindows()">Fechar</button>
-  </div>
-
+<h2>🏁 HIGO RACING 3D</h2>
+<div id="score">Pontos: 0</div>
+<canvas id="game" width="600" height="750"></canvas>
+<div class="controls">
+<button id="left">⬅️</button>
+<button id="gas">ACELERAR</button>
+<button id="right">➡️</button>
 </div>
-
-<div class="taskbar">
-  <button onclick="closeWindows()">🪟 Iniciar</button>
-  <span>HIGO CLOUD PC</span>
-</div>
-
+<button onclick="restart()">REINICIAR</button>
 <script>
-function openWindow(id) {
-  closeWindows();
-  document.getElementById(id).style.display = "block";
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+let car=300,score=0,speed=5,obstacles=[],road=0,over=false;
+let left=false,right=false,gas=false;
+
+function control(id,key){
+ const b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();window[key]=true});
+ b.addEventListener("pointerup",()=>window[key]=false);
+ b.addEventListener("pointerleave",()=>window[key]=false);
+ b.addEventListener("pointercancel",()=>window[key]=false);
 }
-function closeWindows() {
-  document.querySelectorAll('.window').forEach(w=>{
-    w.style.display = 'none';
-  });
+control("left","left");
+control("right","right");
+control("gas","gas");
+
+function restart(){
+ car=300;score=0;speed=5;obstacles=[];over=false;
+ loop();
 }
-function game(name) {
-  document.getElementById('gamearea').innerHTML =
-    '<h3>🎮 '+name+'</h3><p>Jogo selecionado!</p>';
+
+function drawCar(x,y,color){
+ ctx.fillStyle="#111";
+ ctx.fillRect(x-24,y+30,12,25);
+ ctx.fillRect(x+12,y+30,12,25);
+ ctx.fillStyle=color;
+ ctx.fillRect(x-25,y,50,75);
+ ctx.fillStyle="#b9eaff";
+ ctx.fillRect(x-17,y+12,34,22);
+ ctx.fillStyle="#111";
+ ctx.fillRect(x-17,y+47,34,12);
 }
+
+function loop(){
+ if(over)return;
+ ctx.clearRect(0,0,600,750);
+
+ ctx.fillStyle="#328b43";
+ ctx.fillRect(0,0,600,750);
+
+ ctx.fillStyle="#555";
+ ctx.fillRect(100,0,400,750);
+
+ ctx.fillStyle="white";
+ road=(road+speed)%100;
+ for(let y=-100+road;y<750;y+=100){
+   ctx.fillRect(296,y,8,50);
+   ctx.fillRect(196,y,8,50);
+   ctx.fillRect(396,y,8,50);
+ }
+
+ if(gas)speed=Math.min(speed+0.08,12);
+ else speed=Math.max(speed-0.02,5);
+
+ if(left)car-=6;
+ if(right)car+=6;
+ car=Math.max(130,Math.min(470,car));
+
+ if(Math.random()<0.018*speed/5)
+ obstacles.push({x:150+Math.random()*300,y:-80});
+
+ obstacles.forEach(o=>{
+   o.y+=speed;
+   ctx.fillStyle="#e33";
+   ctx.fillRect(o.x-22,o.y,44,65);
+   ctx.fillStyle="#fff";
+   ctx.fillRect(o.x-14,o.y+10,28,15);
+   if(Math.abs(car-o.x)<43&&o.y>620&&o.y<720){
+     over=true;
+   }
+ });
+
+ obstacles=obstacles.filter(o=>o.y<800);
+
+ drawCar(car,640,"#087bff");
+ score+=1;
+ document.getElementById("score").textContent="Pontos: "+score;
+
+ if(over){
+   ctx.fillStyle="#000b";
+   ctx.fillRect(0,0,600,750);
+   ctx.fillStyle="white";
+   ctx.font="bold 48px Arial";
+   ctx.textAlign="center";
+   ctx.fillText("FIM DE JOGO!",300,350);
+   ctx.font="25px Arial";
+   ctx.fillText("Pontos: "+score,300,400);
+   return;
+ }
+ requestAnimationFrame(loop);
+}
+loop();
 </script>
 </body>
-                         </html>
+</html>
+
+
                          
